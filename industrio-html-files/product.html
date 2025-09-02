@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product Management</title>
+<style>
+/* Form styling */
+#productForm {
+    max-width: 600px;
+    margin: 20px auto;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    font-family: Arial, sans-serif;
+}
+
+#productForm label {
+    display: block;
+    margin-top: 10px;
+    font-weight: bold;
+}
+
+#productForm input[type="text"],
+#productForm input[type="number"],
+#productForm input[type="file"],
+#productForm select {
+    width: 100%;
+    padding: 8px;
+    margin-top: 4px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    box-sizing: border-box;
+}
+
+#productForm button {
+    margin-top: 15px;
+    padding: 10px 20px;
+    background: #007bff;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: 0.3s;
+}
+
+#productForm button:hover {
+    background: #0056b3;
+}
+
+/* Image preview */
+.image-preview {
+    margin-top: 10px;
+    max-height: 150px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid #ccc;
+}
+
+/* Product grid display */
+#productsList {
+    max-width: 1200px;
+    margin: 30px auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    font-family: Arial, sans-serif;
+}
+
+.product-card {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    padding: 15px;
+    transition: transform 0.3s;
+}
+
+.product-card:hover {
+    transform: translateY(-5px);
+}
+
+.product-card img {
+    width: 100%;
+    max-height: 180px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-top: 10px;
+}
+
+.product-card h4 {
+    margin: 10px 0 5px;
+    color: #333;
+}
+
+.product-card p {
+    color: #555;
+    font-size: 14px;
+    margin: 5px 0;
+}
+
+
+
+/* Table Container */
+.table-container {
+  max-width: 100%;
+  margin: 30px auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  overflow: hidden;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Table */
+.table-container table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table-container thead {
+  background: #2196F3;
+  color: #fff;
+}
+
+.table-container th, 
+.table-container td {
+  padding: 14px 12px;
+  text-align: left;
+  font-size: 14px;
+  border-bottom: 1px solid #f1f1f1;
+}
+
+.table-container tr:hover {
+  background: #f9f9f9;
+}
+
+/* Image Styling */
+.table-container img {
+  border-radius: 8px;
+  width: 60px;
+  height: auto;
+  transition: transform 0.3s ease;
+}
+.table-container img:hover {
+  transform: scale(1.1);
+}
+
+/* Action Buttons */
+.actions button {
+  padding: 6px 12px;
+  margin: 2px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background 0.3s ease;
+  color: #fff;
+}
+
+.actions .view {
+  background: #673ab7;
+}
+.actions .view:hover {
+  background: #5e35b1;
+}
+
+.actions .edit {
+  background: #ff9800;
+}
+.actions .edit:hover {
+  background: #fb8c00;
+}
+
+.actions .delete {
+  background: #f44336;
+}
+.actions .delete:hover {
+  background: #e53935;
+}
+</style>
+</head>
+<body>
+
+<form id="productForm" enctype="multipart/form-data">
+    <label for="productName">Product Name:</label>
+    <input type="text" id="productName" name="productName" required>
+
+    <label for="companyName">Company Name:</label>
+    <select id="companyName" name="companyName" required>
+        <option value="">-- Select Company --</option>
+        <option value="BUHLER">BUHLER</option>
+        <option value="FSCURTIS">FSCURTIS</option>
+        <option value="TRIDENT">TRIDENT</option>
+        <option value="ABB">ABB</option>
+        <option value="FIRETECH">FIRETECH</option>
+        <option value="NCON Turbo Tech">NCON Turbo Tech</option>
+        <option value="OBIAL">OBIAL</option>
+        <option value="DYNAMIC ENGINEERS">DYNAMIC ENGINEERS</option>
+    </select>
+
+    <label for="description">Description:</label>
+    <input type="text" id="description" name="description" required>
+
+    <label for="image">Main Image:</label>
+    <input type="file" id="image" name="image" accept="image/*" required>
+    <img id="imagePreview" class="image-preview" src="#" style="display:none;">
+
+
+    <label for="keyBenefits">Key Benefits:</label>
+    <input type="text" id="keyBenefits" name="keyBenefits">
+
+    <input type="hidden" id="shortName" name="shortName">
+
+
+    <button type="submit">Submit</button>
+</form>
+
+<div id="productsList"></div>
+
+<script>
+const apiBase = "https://ceeplbackend-production.up.railway.app/products";
+const imagesBase = "https://ceeplbackend-production.up.railway.app/uploads";
+
+// Image preview function
+function previewImage(inputId, previewId){
+    const input = document.getElementById(inputId);
+    const preview = document.getElementById(previewId);
+    input.onchange = e => {
+        if(e.target.files.length > 0){
+            preview.src = URL.createObjectURL(e.target.files[0]);
+            preview.style.display = 'block';
+        }
+    }
+}
+
+previewImage('image', 'imagePreview');
+
+document.getElementById('productForm').onsubmit = async function(e){
+    e.preventDefault();
+    const formData = new FormData();
+    formData.append("productName", document.getElementById('productName').value);
+    formData.append("companyName", document.getElementById('companyName').value);
+    formData.append("description", document.getElementById('description').value);
+    formData.append("image", document.getElementById('image').files[0]);
+    formData.append("keyBenefits", document.getElementById('keyBenefits').value);
+    formData.append("shortName", document.getElementById('shortName').value);
+
+    try {
+        const res = await fetch(apiBase + "/addProduct", {
+            method: "POST",
+            body: formData
+        });
+        
+        if(!res.ok) throw new Error("Failed to add product.");
+        const data = await res.json();
+        alert("Product added: " + data.productName);
+        document.getElementById('productForm').reset();
+        document.getElementById('imagePreview').style.display = 'none';
+        loadProducts();
+    } catch(err) {
+        alert(err.message);
+        console.error(err);
+    }
+}
+
+
+async function loadProducts() {
+    try {
+        const res = await fetch(apiBase + "/allProduct");
+        if (!res.ok) throw new Error("Failed to fetch products");
+        const products = await res.json();
+        const list = document.getElementById('productsList');
+
+        if (products.length === 0) {
+            list.innerHTML = "<p>No products found.</p>";
+            return;
+        }
+
+        list.innerHTML = `
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Product</th>
+                            <th>Company</th>
+                            <th>Description</th>
+                            <th>Image</th>
+                            <th>Key Benefits</th>
+                            <th>Short Name</th>
+                            <th>Edit</th>
+                            <th>Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${products.map(p => `
+                            <tr>
+                                <td>${p.id}</td>
+                                <td>${p.productName}</td>
+                                <td>${p.companyName}</td>
+                                <td>${p.description}</td>
+                                <td><img src="https://ceeplbackend-production.up.railway.app${p.image}" alt="Image"></td>
+                                <td>${p.keyBenefits || "N/A"}</td>
+                                <td>${p.shortName || "N/A"}</td>
+                                <td class="actions">
+                                    <button class="edit" onclick="editProduct(${p.id})">Edit</button>
+                                </td>
+                                <td class="actions">
+                                    <button class="delete" onclick="deleteProduct(${p.id})">Delete</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    } catch(err) {
+        console.error("Error loading products:", err);
+        document.getElementById('productsList').innerHTML = "<p>Failed to load products.</p>";
+    }
+}
+
+function viewProduct(id) {
+    alert("View Product ID: " + id);
+}
+
+function editProduct(id) {
+    alert("Edit Product ID: " + id);
+}
+
+async function deleteProduct(id) {
+    if (!confirm("Are you sure you want to delete this product?")) return;
+
+    try {
+        const res = await fetch(apiBase + "/deleteProduct/" + id, {
+            method: "DELETE"
+        });
+
+        if (!res.ok) throw new Error("Failed to delete product.");
+        alert("Product deleted successfully!");
+        loadProducts();
+    } catch (err) {
+        alert(err.message);
+    }
+}
+
+loadProducts();
+
+</script>
+
+</body>
+</html>

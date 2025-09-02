@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About Us Manager</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 30px;
+      background: #f5f7fa;
+      color: #333;
+    }
+    h2 {
+      color: #444;
+      margin-bottom: 15px;
+    }
+    form {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      max-width: 500px;
+      margin-bottom: 30px;
+    }
+    form input, form textarea, form button {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    form button {
+      background: #4CAF50;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      font-weight: bold;
+      transition: background 0.3s;
+    }
+    form button:hover {
+      background: #45a049;
+    }
+    .preview {
+      margin-top: 10px;
+      max-height: 150px;
+    }
+    .aboutUs-cards-section {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      padding: 15px;
+      text-align: center;
+      transition: transform 0.2s;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+    }
+    .card img {
+      border-radius: 8px;
+      max-width: 100%;
+      margin-top: 10px;
+    }
+    .card strong {
+      font-size: 18px;
+      color: #222;
+    }
+    .card em {
+      display: inline-block;
+      margin-top: 8px;
+      font-style: normal;
+      background: #eee;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <h2>Add About Section</h2>
+  <form id="aboutForm" enctype="multipart/form-data">
+    <input type="text" id="heading" name="heading" placeholder="Heading" required>
+    <textarea id="description" name="description" placeholder="Description" rows="3" required></textarea>
+    <textarea id="buttonText" name="buttonText" placeholder="Button Text" rows="2" required></textarea>
+    <input type="file" id="imagePath" name="imagePath" accept=".jpg,.jpeg,.png" required>
+    <img id="previewImg" class="preview" style="display:none;" />
+    <button type="submit">Submit</button>
+  </form>
+
+  <h2>About Sections</h2>
+  <section class="aboutUs-cards-section">
+    <div class="card-list" id="aboutList"></div>
+  </section>
+<script>
+const apiBase = "https://ceeplbackend-production.up.railway.app/about";
+let currentAboutId = null; // store the About ID being edited
+
+// Preview image before upload
+document.getElementById("imagePath").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const preview = document.getElementById("previewImg");
+      preview.src = ev.target.result;
+      preview.style.display = "block";
+    };
+    reader.readAsDataURL(file);
+  }
+});
+
+// Submit handler
+document.getElementById('aboutForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append("heading", document.getElementById('heading').value);
+  fd.append("description", document.getElementById('description').value);
+  fd.append("buttonText", document.getElementById('buttonText').value);
+
+  const imageFile = document.getElementById('imagePath').files[0];
+  if (imageFile) fd.append("imagePath", imageFile);
+
+  try {
+    let url = apiBase + "/add";
+    let method = "POST";
+
+    if (currentAboutId) {
+      url = apiBase + "/update/" + currentAboutId;
+      method = "PUT";
+    }
+
+    const res = await fetch(url, { method, body: fd });
+    if (!res.ok) { 
+      alert("Operation failed"); 
+      return; 
+    }
+
+    await res.json();
+    e.target.reset();
+    document.getElementById("previewImg").style.display = "none";
+    currentAboutId = null; // reset edit state
+    loadAbouts();
+  } catch(err) {
+    console.error(err);
+    alert("Error submitting form");
+  }
+};
+
+// Load About entries
+async function loadAbouts() {
+  const res = await fetch(apiBase + "/all");
+  const abouts = await res.json();
+  const list = document.getElementById('aboutList');
+
+  if (!abouts.length) {
+    list.innerHTML = "<p>No About entries found.</p>";
+    return;
+  }
+
+ list.innerHTML = abouts.map(a => `
+  <div class="card">
+    <strong>${a.heading}</strong>
+    <p>${a.description}</p>
+    <em>${a.buttonText}</em>
+    <img src="https://ceeplbackend-production.up.railway.app/${a.imagePath.replace(/^\/+/,'')}" alt="About Image">
+    <button onclick="editAbout(${a.id})">Edit</button>
+  </div>
+`).join('');
+
+}
+
+// Populate form for editing
+function editAbout(id) {
+  fetch(apiBase + "/all")
+    .then(res => res.json())
+    .then(abouts => {
+      const a = abouts.find(x => x.id === id);
+      if (!a) return;
+
+      document.getElementById('heading').value = a.heading;
+      document.getElementById('description').value = a.description;
+      document.getElementById('buttonText').value = a.buttonText;
+      document.getElementById('previewImg').src = "https://ceeplbackend-production.up.railway.app/" + a.imagePath;
+      document.getElementById('previewImg').style.display = "block";
+
+      currentAboutId = id; // set edit mode
+    });
+}
+
+loadAbouts();
+</script>
+
+</body>
+</html>

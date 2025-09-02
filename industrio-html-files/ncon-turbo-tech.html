@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BUHLER Products</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f9;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    .product-card {
+      background: white;
+      border-radius: 10px;
+      padding: 15px;
+      margin: 10px auto;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      max-width: 500px;
+    }
+    .product-card img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 5px;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>NCON Turbo Tech Products</h1>
+  <div id="buhlerProducts"></div>
+
+  <script>
+    const apiBase = "https://ceeplbackend-production.up.railway.app";
+
+    async function loadBuhlerProducts() {
+      try {
+        const res = await fetch(apiBase + "/products/allProduct");
+        const products = await res.json();
+
+        // Filter by companyName = BUHLER
+        const buhlerProducts = products.filter(p => p.companyName === "NCON Turbo Tech");
+
+        const list = document.getElementById('buhlerProducts');
+        if (buhlerProducts.length === 0) {
+          list.innerHTML = "<p>No products found for NCON Turbo Tech.</p>";
+          return;
+        }
+
+        list.innerHTML = buhlerProducts.map(p => `
+          <div class="product-card">
+            <h3>${p.productName}</h3>
+            <p>${p.description}</p>
+            ${p.image ? `<img src="${p.image.startsWith('http') ? p.image : apiBase + p.image}" alt="${p.productName}">` : ""}
+            <p><strong>Quantity:</strong> ${p.quantity}</p>
+            <p><strong>Price:</strong> ${p.amount}</p>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error("Error loading BUHLER products:", err);
+      }
+    }
+
+    loadBuhlerProducts();
+  </script>
+</body>
+</html>

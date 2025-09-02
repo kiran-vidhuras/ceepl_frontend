@@ -1,0 +1,163 @@
+   <div class="col-md-6">
+        <h3>All Submissions</h3>
+        <table id="contactsTable">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>State</th>
+              <th>District</th>
+              <th>Organization</th>
+              <th>Message</th>
+              <th>Delete</th>
+            </tr>
+          </thead>
+          <tbody id="contactsList"></tbody>
+        </table>
+      </div>
+
+<style>
+  /* Form styles */
+  #contactForm {
+    background: #fff;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  #contactForm input, #contactForm textarea, #contactForm button {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+  }
+
+  #contactForm button {
+    background: #2196F3;
+    color: #fff;
+    border: none;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  #contactForm button:hover {
+    background: #1976d2;
+  }
+
+  /* Table styles */
+  #contactsTable {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    font-size: 14px;
+  }
+
+  #contactsTable th, #contactsTable td {
+    padding: 10px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+  }
+
+  #contactsTable th {
+    background: #2196F3;
+    color: #fff;
+  }
+
+  #contactsTable tr:hover {
+    background: #f1f1f1;
+  }
+
+  .delete-btn {
+    background: #f44336;
+    color: #fff;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .delete-btn:hover {
+    background: #d32f2f;
+  }
+</style>
+
+<script>
+const apiBase = "https://ceeplbackend-production.up.railway.app/contacts";
+
+// Handle form submission
+document.getElementById("contactForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+  const formData = Object.fromEntries(new FormData(this).entries());
+
+  try {
+    const response = await fetch(`${apiBase}/submit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(formData)
+    });
+
+    if (response.ok) {
+      document.getElementById("responseMessage").innerText = "✅ Submitted successfully!";
+      this.reset();
+      loadContacts(); // reload table
+    } else {
+      document.getElementById("responseMessage").innerText = "❌ Something went wrong!";
+    }
+  } catch (err) {
+    console.error(err);
+    document.getElementById("responseMessage").innerText = "⚠️ Failed to connect!";
+  }
+});
+
+// Load all contacts
+async function loadContacts() {
+  try {
+    const res = await fetch(`${apiBase}/all`);
+    const contacts = await res.json();
+    const list = document.getElementById("contactsList");
+    list.innerHTML = contacts.map(c => `
+      <tr>
+        <td>${c.fullName}</td>
+        <td>${c.email}</td>
+        <td>${c.phone}</td>
+        <td>${c.state}</td>
+        <td>${c.district}</td>
+        <td>${c.country}</td>
+        <td>${c.message}</td>
+        <td><button class="delete-btn" onclick="deleteContact(${c.id})">Delete</button></td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// Delete contact
+async function deleteContact(id) {
+  if (!confirm("Are you sure you want to delete this contact?")) return;
+
+  try {
+    const res = await fetch(`${apiBase}/delete/${id}`, { method: "DELETE" });
+    if (!res.ok) {
+      alert("Delete failed!");
+      return;
+    }
+    loadContacts();
+  } catch (err) {
+    console.error(err);
+    alert("Delete failed!");
+  }
+}
+
+// Initial load
+loadContacts();
+</script>

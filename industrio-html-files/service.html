@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Services</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 20px;
+      color: #333;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    /* Form styling */
+    #serviceForm {
+      max-width: 600px;
+      margin: 20px auto;
+      padding: 20px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    #serviceForm label {
+      font-weight: bold;
+      display: block;
+      margin-top: 12px;
+    }
+
+    #serviceForm input[type="text"],
+    #serviceForm input[type="file"] {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    #serviceForm button {
+      margin-top: 20px;
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #007bff, #0056b3);
+      color: white;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    #serviceForm button:hover {
+      background: linear-gradient(135deg, #0056b3, #004099);
+    }
+
+    /* Table styling */
+    .table-container {
+      max-width: 1000px;
+      margin: 30px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    table thead {
+      background: #007bff;
+      color: #fff;
+    }
+
+    table th, table td {
+      padding: 12px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    table tbody tr:hover {
+      background: #f1f7ff;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      border: none;
+      transition: 0.3s;
+    }
+
+    .btn-edit {
+      background: #ffc107;
+      color: #000;
+    }
+
+    .btn-edit:hover {
+      background: #e0a800;
+    }
+
+    .btn-delete {
+      background: #dc3545;
+      color: #fff;
+    }
+
+    .btn-delete:hover {
+      background: #b02a37;
+    }
+
+    img.service-img {
+      width: 60px;
+      height: 40px;
+      border-radius: 6px;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Manage Services</h2>
+
+<form id="serviceForm" enctype="multipart/form-data">
+  <label>Service Name:</label>
+  <input type="text" id="serviceName" name="serviceName" required>
+  
+  <label>Description:</label>
+  <input type="text" id="description" name="description" required>
+  
+  <label>Image:</label>
+  <input type="file" id="imageFile" name="imageFile" accept="image/*" required>
+  
+  <div id="imagePreview" style="margin-top:10px;"></div>
+  
+  <button type="submit">Add Service</button>
+</form>
+
+<div class="table-container">
+  <table id="servicesTable">
+    <thead>
+      <tr>
+        <th>Image</th>
+        <th>Service Name</th>
+        <th>Description</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Services will load here -->
+    </tbody>
+  </table>
+</div>
+
+<script>
+const apiBase = "http://localhost:8080/services";
+const form = document.getElementById('serviceForm');
+const preview = document.getElementById('imagePreview');
+const tableBody = document.querySelector("#servicesTable tbody");
+
+let editId = null;
+
+// Preview image
+document.getElementById('imageFile').addEventListener('change', function() {
+  preview.innerHTML = "";
+  const file = this.files[0];
+  if (file) {
+    const img = document.createElement("img");
+    img.src = URL.createObjectURL(file);
+    img.style.maxWidth = "200px";
+    img.style.borderRadius = "8px";
+    preview.appendChild(img);
+  }
+});
+
+// Add / Update Service
+form.onsubmit = async function(e) {
+  e.preventDefault();
+  const formData = new FormData();
+  formData.append("serviceName", document.getElementById('serviceName').value);
+  formData.append("description", document.getElementById('description').value);
+  if (document.getElementById('imageFile').files[0]) {
+    formData.append("imageFile", document.getElementById('imageFile').files[0]);
+  }
+
+  let url = editId ? `${apiBase}/update/${editId}` : apiBase + "/add";
+  let method = editId ? "PUT" : "POST";
+
+  const res = await fetch(url, { method, body: formData });
+  if (res.ok) {
+    alert(editId ? "Service updated ✅" : "Service added ✅");
+    form.reset();
+    preview.innerHTML = "";
+    editId = null;
+    loadServices();
+  } else {
+    alert("Error saving service ❌");
+  }
+};
+
+// Load services
+async function loadServices() {
+  const res = await fetch(apiBase + "/all");
+  const services = await res.json();
+  tableBody.innerHTML = services.map(s => `
+    <tr>
+      <td><img src="${s.image}" class="service-img"></td>
+      <td>${s.serviceName}</td>
+      <td>${s.description}</td>
+      <td>
+        <button class="btn btn-edit" onclick="editService(${s.id}, '${s.serviceName}', '${s.description}')">Edit</button>
+        <button class="btn btn-delete" onclick="deleteService(${s.id})">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// Edit service
+function editService(id, name, desc) {
+  editId = id;
+  document.getElementById('serviceName').value = name;
+  document.getElementById('description').value = desc;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Delete service
+async function deleteService(id) {
+  if (!confirm("Are you sure you want to delete this service?")) return;
+  const res = await fetch(`${apiBase}/delete/${id}`, { method: "DELETE" });
+  if (res.ok) {
+    alert("Service deleted ❌");
+    loadServices();
+  } else {
+    alert("Error deleting service");
+  }
+}
+
+// Initial load
+loadServices();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blog Manager</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<style>
+  body { background: #f5f7fa; font-family: Arial, sans-serif; padding: 30px; }
+  h2 { text-align: center; margin-bottom: 20px; }
+  .form-container { background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); max-width: 700px; margin: auto 0 40px; }
+  table img { width: 80px; height: 60px; object-fit: cover; border-radius: 6px; }
+  td.description, td.title { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  td.description:hover, td.title:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="form-container">
+  <h2>Add New Blog</h2>
+  <form id="blogForm">
+    <input type="text" id="title" class="form-control mb-2" placeholder="Blog Title" required>
+    <input type="file" id="image" class="form-control mb-2" accept="image/*" required>
+    <input type="date" id="date" class="form-control mb-2" required>
+    <input type="text" id="category" class="form-control mb-2" placeholder="Category" required>
+    <textarea id="description" class="form-control mb-2" placeholder="Blog Description" rows="3" required></textarea>
+    <button type="submit" class="btn btn-primary w-100"><i class="fa fa-plus"></i> Add Blog</button>
+  </form>
+</div>
+
+<h2>All Blogs</h2>
+<div class="table-responsive">
+  <table class="table table-striped table-hover align-middle">
+    <thead class="table-dark">
+      <tr>
+        <th>ID</th>
+        <th>Title</th>
+        <th>Image</th>
+        <th>Date</th>
+        <th>Category</th>
+        <th>Description</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="blogsTable"></tbody>
+  </table>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-info text-white">
+        <h5 class="modal-title">Edit Blog</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="editForm">
+          <input type="hidden" id="editId">
+          <input type="text" id="editTitle" class="form-control mb-2" placeholder="Title" required>
+          <input type="file" id="editImage" class="form-control mb-2" accept="image/*">
+          <img id="editPreview" class="mb-2" style="max-width:200px; display:block;">
+          <input type="date" id="editDate" class="form-control mb-2" required>
+          <input type="text" id="editCategory" class="form-control mb-2" placeholder="Category" required>
+          <textarea id="editDescription" class="form-control mb-2" rows="4" placeholder="Description" required></textarea>
+          <button type="submit" class="btn btn-success w-100"><i class="fa fa-save"></i> Update Blog</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const blogsTable = document.getElementById('blogsTable');
+const apiBase = "https://ceeplbackend-production.up.railway.app/blogs";
+
+// Load Blogs
+async function loadBlogs() {
+  const res = await fetch(`${apiBase}/all`);
+  const blogs = await res.json();
+  blogsTable.innerHTML = '';
+  blogs.forEach(blog => {
+    const imageUrl = blog.image ? `https://ceeplbackend-production.up.railway.app${blog.image}` : 'https://via.placeholder.com/80x60';
+    const date = new Date(blog.date).toLocaleDateString();
+    blogsTable.innerHTML += `
+      <tr>
+        <td>${blog.id}</td>
+        <td class="title" onclick="viewText('${blog.title}')">${blog.title}</td>
+        <td><img src="${imageUrl}" alt="${blog.title}"></td>
+        <td>${date}</td>
+        <td>${blog.category}</td>
+        <td class="description" onclick="viewText('${blog.description}')">${blog.description}</td>
+        <td>
+          <button class="btn btn-warning btn-sm" onclick="editBlog(${blog.id})"><i class="fa fa-edit"></i></button>
+          <button class="btn btn-danger btn-sm" onclick="deleteBlog(${blog.id})"><i class="fa fa-trash"></i></button>
+        </td>
+      </tr>`;
+  });
+}
+
+// View full text in alert (or can use modal)
+function viewText(text) { alert(text); }
+
+// Add new blog
+document.getElementById('blogForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const formData = new FormData();
+  formData.append('title', document.getElementById('title').value);
+  formData.append('image', document.getElementById('image').files[0]);
+  formData.append('date', document.getElementById('date').value);
+  formData.append('category', document.getElementById('category').value);
+  formData.append('description', document.getElementById('description').value);
+
+  const res = await fetch(`${apiBase}/add`, { method: 'POST', body: formData });
+  if(res.ok) { 
+    alert("Blog added ✅"); 
+    document.getElementById('blogForm').reset(); 
+    loadBlogs(); 
+  } else { alert("Failed ❌"); }
+});
+
+// Delete Blog
+async function deleteBlog(id){
+  if(!confirm("Are you sure you want to delete?")) return;
+  await fetch(`${apiBase}/delete/${id}`, { method: 'DELETE' });
+  loadBlogs();
+}
+
+// Edit Blog
+const editModal = new bootstrap.Modal(document.getElementById('editModal'));
+async function editBlog(id){
+  const res = await fetch(`${apiBase}/${id}`);
+  const blog = await res.json();
+  document.getElementById('editId').value = blog.id;
+  document.getElementById('editTitle').value = blog.title;
+  document.getElementById('editDate').value = blog.date.split('T')[0];
+  document.getElementById('editCategory').value = blog.category;
+  document.getElementById('editDescription').value = blog.description;
+  document.getElementById('editPreview').src = blog.image ? `https://ceeplbackend-production.up.railway.app${blog.image}` : '';
+  editModal.show();
+}
+
+// Update Blog
+document.getElementById('editForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = document.getElementById('editId').value;
+  const formData = new FormData();
+  formData.append('title', document.getElementById('editTitle').value);
+  if(document.getElementById('editImage').files[0]) formData.append('image', document.getElementById('editImage').files[0]);
+  formData.append('date', document.getElementById('editDate').value);
+  formData.append('category', document.getElementById('editCategory').value);
+  formData.append('description', document.getElementById('editDescription').value);
+
+  const res = await fetch(`${apiBase}/update/${id}`, { method: 'PUT', body: formData });
+  if(res.ok){ 
+    alert("Blog updated ✅"); 
+    editModal.hide(); 
+    loadBlogs(); 
+  } else alert("Failed ❌");
+});
+
+// Initial load
+loadBlogs();
+</script>
+
+</body>
+</html>

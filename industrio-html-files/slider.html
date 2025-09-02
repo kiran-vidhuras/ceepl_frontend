@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Sliders</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 30px;
+      background: #f5f7fa;
+      color: #333;
+    }
+
+    h2 {
+      color: #444;
+      margin-bottom: 15px;
+    }
+
+    form {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      max-width: 500px;
+      margin-bottom: 30px;
+    }
+
+    form input, form button {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    form button {
+      background: #2196F3;
+      color: #fff;
+      cursor: pointer;
+      border: none;
+      font-weight: bold;
+      transition: background 0.3s;
+    }
+
+    form button:hover {
+      background: #1976d2;
+    }
+
+    .preview {
+      margin-top: 10px;
+      max-height: 150px;
+      display: none;
+      border-radius: 8px;
+    }
+
+    .slider-cards-section {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      padding: 15px;
+      text-align: center;
+      transition: transform 0.2s;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+    }
+
+    .card img {
+      border-radius: 8px;
+      max-width: 100%;
+      margin-top: 10px;
+    }
+
+    .card strong {
+      font-size: 18px;
+      color: #222;
+      display: block;
+    }
+
+    .card em {
+      display: inline-block;
+      margin-top: 8px;
+      font-style: normal;
+      background: #eee;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Add Slider</h2>
+<form id="sliderForm" enctype="multipart/form-data">
+  <input type="text" id="title" name="title" placeholder="Title" required>
+  <input type="text" id="subtitle" name="subTitle" placeholder="Subtitle" required>
+  <input type="file" id="image" name="image" accept=".jpg,.jpeg,.png" required>
+  <img id="previewImg" class="preview" />
+  <button type="submit">Submit</button>
+</form>
+
+<h2>All Sliders</h2>
+<table id="slidersTable" border="1" cellpadding="10" cellspacing="0" style="width:100%; border-collapse: collapse; background:#fff; border-radius:12px; overflow:hidden;">
+  <thead style="background:#2196F3; color:#fff;">
+    <tr>
+      <th>Title</th>
+      <th>Subtitle</th>
+      <th>Image</th>
+      <th>Status</th>
+       <th>Edit</th>
+      <th>Delete</th>
+    </tr>
+  </thead>
+  <tbody id="slidersList">
+    <!-- Rows will be injected here -->
+  </tbody>
+</table>
+<!-- <section class="slider-cards-section">
+  <div class="card-list" id="slidersList"></div>
+</section> -->
+
+
+<script>
+const apiBase = "https://ceeplbackend-production.up.railway.app/home";
+
+// Keep a global variable for the slider being edited
+let editingSliderId = 0;
+
+// Preview image before upload
+document.getElementById("image").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const preview = document.getElementById("previewImg");
+      preview.src = ev.target.result;
+      preview.style.display = "block";
+    };
+    reader.readAsDataURL(file);
+  }
+});
+
+// Load all sliders
+async function loadSliders() {
+  const res = await fetch(`${apiBase}/allSliders`);
+  const sliders = await res.json();
+
+  // Filter only ACTIVE sliders
+  const activeSliders = sliders.filter(s => s.status === "ACTIVE");
+
+  const list = document.getElementById('slidersList');
+  list.innerHTML = activeSliders.map(s => `
+    <tr>
+      <td>${s.title}</td>
+      <td>${s.subTitle}</td>
+      <td><img src="https://ceeplbackend-production.up.railway.app${s.images}" alt="Slider" style="max-width:120px; border-radius:8px;"></td>
+      <td>${s.status}</td>
+      <td><button onclick="editSlider(${s.id})" style="padding:5px 10px; background:#ffc107; border:none; border-radius:6px; cursor:pointer;">Edit</button></td>
+      <td><button onclick="deleteSlider(${s.id})" style="padding:5px 10px; background:#f44336; color:#fff; border:none; border-radius:6px; cursor:pointer;">Delete</button></td>
+    </tr>
+  `).join('');
+}
+
+
+
+// async function loadSliders() {
+//   const res = await fetch(`${apiBase}/allSliders`);
+//   const sliders = await res.json();
+//   const list = document.getElementById('slidersList');
+//   list.innerHTML = sliders.map(s => `
+//     <tr>
+//       <td>${s.title}</td>
+//       <td>${s.subTitle}</td>
+//       <td><img src="https://ceeplbackend-production.up.railway.app${s.images}" alt="Slider" style="max-width:120px; border-radius:8px;"></td>
+//       <td>${s.status}</td>
+//       <td><button onclick="editSlider(${s.id})" style="padding:5px 10px; background:#ffc107; border:none; border-radius:6px; cursor:pointer;">Edit</button></td>
+//       <td><button onclick="deleteSlider(${s.id})" style="padding:5px 10px; background:#f44336; color:#fff; border:none; border-radius:6px; cursor:pointer;">Delete</button></td>
+//     </tr>
+//   `).join('');
+// }
+
+// Edit slider
+async function editSlider(id) {
+  editingSliderId = id; // Set the slider being edited
+
+  const res = await fetch(`${apiBase}/allSliders/${id}`);
+  const slider = await res.json();
+
+  // Populate form fields
+  document.getElementById('title').value = slider.title;
+  document.getElementById('subtitle').value = slider.subTitle;
+
+  // Show existing image
+  document.getElementById("previewImg").src = `https://ceeplbackend-production.up.railway.app${slider.images}`;
+  document.getElementById("previewImg").style.display = "block";
+
+  // Change submit button text
+  document.querySelector('#sliderForm button').innerText = "Update Slider";
+}
+
+// Add or Update slider handler
+document.getElementById('sliderForm').onsubmit = async (e) => {
+  e.preventDefault();
+
+  const fd = new FormData();
+  fd.append("title", document.getElementById('title').value);
+  fd.append("subTitle", document.getElementById('subtitle').value);
+  fd.append("status", "ACTIVE");
+
+  const file = document.getElementById('image').files[0];
+  if (file) {
+    fd.append("image", file);
+  }
+
+  let url = `${apiBase}/addSlider`;
+  let method = "POST";
+
+  if (editingSliderId) {
+    url = `${apiBase}/updateSlider/${editingSliderId}`;
+    method = "PATCH";
+   
+  }
+
+  const res = await fetch(url, { method, body: fd });
+  if (!res.ok) {
+    alert(editingSliderId ? "Update failed" : "Upload failed");
+    return;
+  }
+  await res.json();
+
+  // Reset form
+  e.target.reset();
+  document.getElementById("previewImg").style.display = "none";
+  document.querySelector('#sliderForm button').innerText = "Submit";
+  editingSliderId = 0;
+
+  loadSliders();
+};
+
+// Delete slider
+async function deleteSlider(id) {
+  if (!confirm("Are you sure you want to delete this slider?")) return;
+
+  try {
+    const res = await fetch(`${apiBase}/deleteSlider/${id}`, { method: "DELETE" });
+    if (!res.ok) {
+      alert("Delete failed");
+      return;
+    }
+    loadSliders();
+  } catch (err) {
+    console.error("Delete error:", err);
+    alert("Delete failed");
+  }
+}
+
+loadSliders();
+</script>
+
+
+</body>
+</html>
